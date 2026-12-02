@@ -1,72 +1,363 @@
 openapi: 3.0.3
 info:
-  title: Content Service API (Social Network)
+  title: Micro Social Network API
   version: 1.0.0
-  description: REST API для управления постами в микроблоге.
+  description: >-
+    OpenAPI contract for Identity Service and Content Service. Identity runs on
+    port 8000 and Content runs on port 5000 during local development.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Identity Service (use port 5000 for Content Service paths)
+x-content-service-server: http://127.0.0.1:5000
 paths:
-  /posts:
-    get:
-      summary: Получить список постов
-      parameters:
-        - in: query
-          name: page
-          schema:
-            type: integer
-            default: 1
-          description: Номер страницы
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 10
-          description: Количество элементов на странице
-        - in: query
-          name: clan_emoji
-          schema:
-            type: string
-          description: Фильтр по эмодзи клана
-      responses:
-        '200':
-          description: Список постов
+  /auth/register:
     post:
-      summary: Создать пост
+      tags: [Identity]
+      summary: Register a user and issue an access token
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [author_id, clan_emoji, content]
-              properties:
-                author_id:
-                  type: string
-                clan_emoji:
-                  type: string
-                content:
-                  type: string
-                  minLength: 1
-                  maxLength: 280
+              $ref: "#/components/schemas/RegisterRequest"
       responses:
-        '201':
-          description: Пост создан
-        '400':
-          $ref: '#/components/responses/ValidationError'
-  /posts/{id}:
-    parameters:
-      - in: path
-        name: id
+        "201":
+          description: User created; password hash is never returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+  /auth/login:
+    post:
+      tags: [Identity]
+      summary: Authenticate by email and password (10 attempts per minute per IP)
+      requestBody:
         required: true
-        schema:
-          type: string
-    get:
-      summary: Получить пост по ID
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
       responses:
-        '200':
-          description: Данные поста
-        '404':
-          description: Пост не найден
+        "200":
+          description: Authenticated user and JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /auth/me:
+    get:
+      tags: [Identity]
+      summary: Get the authenticated user's profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Public user profile
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /profiles/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Identity]
+      summary: Get the public nickname and clan for a profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Public profile (email and private fields are omitted)
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /admin/users:
+    get:
+      tags: [Identity]
+      summary: List public user profiles (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of profiles
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Identity]
+      summary: Get own profile or any profile as admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Public user profile
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /posts:
+    servers:
+      - url: http://127.0.0.1:5000
+    get:
+      tags: [Content]
+      summary: Get the newest-first chronological feed
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - in: query
+          name: clan_emoji
+          schema:
+            type: string
+            maxLength: 10
+        - in: query
+          name: author_id
+          schema:
+            type: string
+            maxLength: 50
+          description: Optional author filter for the authenticated user's posts
+      responses:
+        "200":
+          description: Paginated feed with likes and top-comment data
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Content]
+      summary: Create a post (20 requests per minute per IP)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePostRequest"
+      responses:
+        "201":
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /posts/{id}:
+    servers:
+      - url: http://127.0.0.1:5000
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Content]
+      summary: Get a post by ID
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Post data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
     put:
-      summary: Обновить пост
+      tags: [Content]
+      summary: Replace the post text (owner only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePostRequest"
+      responses:
+        "200":
+          description: Updated post
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Content]
+      summary: Update the post text (owner only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePostRequest"
+      responses:
+        "200":
+          description: Updated post
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Content]
+      summary: Delete a post and its comments, likes and bookmarks (owner or admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Post deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /posts/{id}/likes:
+    servers:
+      - url: http://127.0.0.1:5000
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Engagement]
+      summary: Like a post (idempotent)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Updated post engagement counts
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Engagement]
+      summary: Remove the current user's like
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Like removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /posts/{id}/bookmarks:
+    servers:
+      - url: http://127.0.0.1:5000
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Engagement]
+      summary: Bookmark a post (idempotent)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Bookmark created
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Engagement]
+      summary: Remove the current user's bookmark
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Bookmark removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /bookmarks:
+    servers:
+      - url: http://127.0.0.1:5000
+    get:
+      tags: [Engagement]
+      summary: Get the current user's private bookmarks
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Paginated private bookmarks
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /posts/{id}/comments:
+    servers:
+      - url: http://127.0.0.1:5000
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Engagement]
+      summary: List comments, highest-liked first
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Comments ordered by likes_count
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Engagement]
+      summary: Add a comment (up to 2000 characters)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -78,36 +369,238 @@ paths:
                 content:
                   type: string
                   minLength: 1
-                  maxLength: 280
+                  maxLength: 2000
       responses:
-        '200':
-          description: Пост обновлен
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '404':
-          description: Пост не найден
+        "201":
+          description: Comment created
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /comments/{id}/likes:
+    servers:
+      - url: http://127.0.0.1:5000
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Engagement]
+      summary: Like a comment (idempotent)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Updated comment like count
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
-      summary: Удалить пост
+      tags: [Engagement]
+      summary: Remove the current user's comment like
+      security:
+        - bearerAuth: []
       responses:
-        '204':
-          description: Пост успешно удален
-        '404':
-          description: Пост не найден
-
+        "204":
+          description: Comment like removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /posts/{id}/repost:
+    servers:
+      - url: http://127.0.0.1:5000
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Engagement]
+      summary: Repost an existing post
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Repost created
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, nickname, password, clan_emoji]
+      properties:
+        email:
+          type: string
+          format: email
+        nickname:
+          type: string
+          minLength: 3
+          maxLength: 30
+          pattern: "^[a-z0-9_.-]+$"
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        clan_emoji:
+          type: string
+          minLength: 1
+          maxLength: 10
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        nickname:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+    AuthResponse:
+      type: object
+      required: [user, access_token, token_type]
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+            role:
+              type: string
+              enum: [user, admin]
+            clan_emoji:
+              type: string
+        access_token:
+          type: string
+        token_type:
+          type: string
+          example: Bearer
+    CreatePostRequest:
+      type: object
+      required: [author_id, clan_emoji, content]
+      properties:
+        author_id:
+          type: string
+          maxLength: 50
+        clan_emoji:
+          type: string
+          minLength: 1
+          maxLength: 10
+        content:
+          type: string
+          minLength: 1
+          maxLength: 280
+        repost_of_id:
+          type: string
+          nullable: true
+    UpdatePostRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 280
+    Post:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+        clan_emoji:
+          type: string
+        content:
+          type: string
+        repost_of_id:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        likes_count:
+          type: integer
+        comments_count:
+          type: integer
+        bookmarks_count:
+          type: integer
+        reposts_count:
+          type: integer
+        liked_by_clans:
+          type: array
+          items:
+            type: string
+        liked_by_me:
+          type: boolean
+        bookmarked_by_me:
+          type: boolean
+        top_comment:
+          type: object
+          nullable: true
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: string
   responses:
     ValidationError:
-      description: Ошибка валидации входных данных
+      description: Invalid JSON body or input parameters
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              error:
-                type: string
-                example: "Validation Failed"
-              details:
-                type: array
-                items:
-                  type: string
-                example: ["content must be between 1 and 280 characters"]
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing, invalid or expired JWT
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Authenticated user lacks permission
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimited:
+      description: Request rate exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

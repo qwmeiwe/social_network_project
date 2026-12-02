@@ -1,11 +1,19 @@
 from django.contrib import admin
 from django.urls import path
-from django.http import JsonResponse
 
-def health_check(request):
-    return JsonResponse({"status": "healthy", "service": "Identity Service (Django)"})
+from identity_service.identity_service import views
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('health/', health_check),
+    path("health", views.health_check),
+    path("health/", views.health_check),
+    path("auth/register", views.register),
+    path("auth/login", views.login),
+    path("auth/me", views.current_user),
+    path("profiles/<uuid:user_id>", views.public_profile),
+    path("users/<uuid:user_id>", views.user_detail),
+    path("admin/users", views.admin_users),
+    path("admin/", admin.site.urls),
 ]
+
+handler404 = "identity_service.identity_service.views.not_found"
+handler500 = "identity_service.identity_service.views.server_error"

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1424">
+    <title>Круг — социальная сеть по интересам</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body class="auth-required">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Круг — на главную">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">круг<span class="brand-period">.</span></span>
+        </a>
+        <p class="sidebar-label">ТВОЁ ПРОСТРАНСТВО</p>
+        <nav class="main-nav" aria-label="Главная навигация">
+          <button class="nav-link active" data-view="feed"><span class="nav-icon">⌂</span>Лента</button>
+          <button class="nav-link" data-view="profile"><span class="nav-icon">◉</span>Моя страница</button>
+          <button class="nav-link" data-view="bookmarks"><span class="nav-icon">▱</span>Сохранённое</button>
+          <button class="nav-link" data-view="my-posts"><span class="nav-icon">◷</span>Мои посты</button>
+        </nav>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-clans">
+          <p class="sidebar-label">КЛАНЫ</p>
+          <button class="clan-link" data-clan=""><span class="clan-dot all-dot">✳</span>Все кланы</button>
+          <button class="clan-link" data-clan="🦊"><span class="clan-dot">🦊</span>Лисы</button>
+          <button class="clan-link" data-clan="🐸"><span class="clan-dot">🐸</span>Лягушки</button>
+          <button class="clan-link" data-clan="🪼"><span class="clan-dot">🪼</span>Медузы</button>
+          <button class="clan-link" data-clan="🦎"><span class="clan-dot">🦎</span>Ящерицы</button>
+          <button class="clan-link" data-clan="🦦"><span class="clan-dot">🦦</span>Выдры</button>
+          <button class="clan-link" data-clan="👽"><span class="clan-dot">👽</span>Инопланетяне</button>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="online-mark"><span></span>Твои люди уже здесь</div>
+          <button class="profile-chip" id="profile-chip">
+            <span class="avatar" id="sidebar-avatar">✳</span>
+            <span class="profile-chip-copy"><strong id="sidebar-name">Гость</strong><small id="sidebar-clan">Загляни к нам</small></span>
+            <span class="profile-menu-mark">···</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">круг<span class="brand-period">.</span></span></div>
+          <div class="breadcrumbs"><span>Сообщество</span><span class="crumb-slash">/</span><strong id="page-title">Лента</strong></div>
+          <div class="topbar-actions">
+            <button class="icon-button mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Открыть меню">☰</button>
+            <button class="button button-quiet" id="login-open">Войти</button>
+            <button class="button button-dark" id="signup-open">Присоединиться <span>↗</span></button>
+            <button class="button button-quiet hidden" id="logout-button">Выйти</button>
+          </div>
+        </header>
+
+        <div class="content-grid">
+          <section class="feed-column">
+            <div class="welcome-block">
+              <div class="eyebrow"><span class="eyebrow-line"></span>МЕСТО, ГДЕ ТЕБЯ ПОМНЯТ</div>
+              <h1 id="welcome-title">Мысль дня.<br><span>Свои люди.</span></h1>
+              <p>Короткие заметки, большие разговоры и клан, который ты выбираешь сам.</p>
+            </div>
+
+            <section class="composer card-surface" id="composer-section">
+              <div class="composer-top">
+                <div class="avatar composer-avatar" id="composer-avatar">✳</div>
+                <label class="sr-only" for="post-content">Что у тебя на уме?</label>
+                <textarea id="post-content" maxlength="280" placeholder="Что у тебя на уме?"></textarea>
+              </div>
+              <div class="composer-bottom">
+                <div class="composer-hint"><span class="hint-spark">✳</span>Коротко — не значит несерьёзно</div>
+                <div class="composer-actions"><span class="char-count" id="char-count">0 / 280</span><button class="button button-dark" id="publish-button">Опубликовать <span>↗</span></button></div>
+              </div>
+              <div class="composer-login hidden" id="composer-login"><span>✦</span><span>Зарегистрируйся, чтобы присоединиться к разговору.</span><button class="text-button" id="composer-signup">Создать аккаунт →</button></div>
+            </section>
+
+            <div class="feed-toolbar">
+              <div><h2 id="feed-heading">Свежие мысли</h2><p id="feed-subheading">Хронологическая лента твоего сообщества</p></div>
+              <button class="sort-button" id="refresh-feed">↻ <span>Обновить</span></button>
+            </div>
+            <div class="feed-list" id="feed-list" aria-live="polite"></div>
+            <div class="feed-footer">
+              <p id="feed-count"></p>
+              <button class="button button-outline hidden" id="load-more">Показать ещё <span>↓</span></button>
+            </div>
+          </section>
+
+          <aside class="right-rail">
+            <section class="rail-card current-clan-card">
+              <div class="rail-card-heading"><span>ТВОЁ СООБЩЕСТВО</span><span class="tiny-spark">✦</span></div>
+              <div class="clan-feature" id="clan-feature">
+                <span class="clan-feature-emoji" id="feature-emoji">✳</span>
+                <div><h3 id="feature-clan">Найди своих</h3><p id="feature-caption">Выбери клан при регистрации</p></div>
+              </div>
+              <div class="clan-card-foot"><span>У каждого свой вайб.</span><button class="text-button" id="clan-signup">Выбрать клан →</button></div>
+            </section>
+
+            <section class="rail-card about-card">
+              <div class="rail-card-heading"><span>КАК ЗДЕСЬ ВСЁ УСТРОЕНО</span><span class="about-icon">✳</span></div>
+              <div class="about-item"><span class="about-number">01</span><div><strong>Без алгоритмов</strong><p>Посты идут по времени, а не по чьим-то правилам.</p></div></div>
+              <div class="about-item"><span class="about-number">02</span><div><strong>Кланы по настроению</strong><p>Лисы, лягушки, медузы и другие — выбирай своё сообщество.</p></div></div>
+              <div class="about-item"><span class="about-number">03</span><div><strong>Разговор важнее охватов</strong><p>Лайкни, ответь, сохрани или передай дальше.</p></div></div>
+            </section>
+
+            <section class="rail-card account-card hidden" id="admin-card">
+              <div class="rail-card-heading"><span>АДМИНИСТРИРОВАНИЕ</span><span class="about-icon">✦</span></div>
+              <p>Управление сообществом</p><button class="button button-outline full-width" id="admin-users">Список участников</button>
+            </section>
+
+            <footer class="rail-footer"><span>Круг, 2026</span><span>Сделано для своих <b>♥</b></span></footer>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <dialog class="auth-dialog" id="auth-dialog">
+      <button class="dialog-close" id="dialog-close" aria-label="Закрыть">×</button>
+      <div class="dialog-brand"><span class="brand-mark" aria-hidden="true"></span></div>
+      <p class="eyebrow dialog-eyebrow"><span class="eyebrow-line"></span>СВОЙ КРУГ ЖДЁТ</p>
+      <h2 id="auth-title">Рады видеть снова.</h2>
+      <p class="dialog-intro" id="auth-intro">Войди, чтобы продолжить разговор.</p>
+      <form id="auth-form">
+        <div class="nickname-field hidden" id="nickname-field">
+          <label for="auth-nickname">Ник</label>
+          <input id="auth-nickname" name="nickname" type="text" minlength="3" maxlength="30" autocomplete="nickname" autocapitalize="none" spellcheck="false" placeholder="Например, sunny_mind">
+          <small>3–30 символов: латиница, цифры, точка, дефис или подчёркивание.</small>
+        </div>
+        <label for="auth-email">Электронная почта</label>
+        <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <label for="auth-password">Пароль</label>
+        <input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" placeholder="Не меньше 8 символов" required>
+        <div class="clan-picker hidden" id="clan-picker">
+          <span class="field-label">Выбери своё сообщество</span>
+          <div class="clan-options">
+            <button type="button" class="clan-option selected" data-emoji="🦊"><span>🦊</span><small>Лиса</small></button>
+            <button type="button" class="clan-option" data-emoji="🐸"><span>🐸</span><small>Лягушка</small></button>
+            <button type="button" class="clan-option" data-emoji="🪼"><span>🪼</span><small>Медуза</small></button>
+            <button type="button" class="clan-option" data-emoji="🦎"><span>🦎</span><small>Ящерица</small></button>
+            <button type="button" class="clan-option" data-emoji="🦦"><span>🦦</span><small>Выдра</small></button>
+          </div>
+        </div>
+        <p class="form-error hidden" id="auth-error"></p>
+        <button class="button button-dark full-width auth-submit" id="auth-submit" type="submit">Войти <span>↗</span></button>
+      </form>
+      <p class="auth-switch"><span id="auth-switch-copy">Впервые здесь?</span> <button class="text-button" id="auth-switch">Создать аккаунт</button></p>
+    </dialog>
+
+    <dialog class="auth-dialog admin-dialog" id="admin-dialog">
+      <button class="dialog-close" id="admin-close" aria-label="Закрыть">×</button>
+      <p class="eyebrow dialog-eyebrow"><span class="eyebrow-line"></span>СООБЩЕСТВО</p>
+      <h2>Участники сообщества</h2>
+      <div class="admin-user-list" id="admin-user-list"></div>
+    </dialog>
+
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <div class="mobile-overlay" id="mobile-overlay"></div>
+  </body>
+</html>

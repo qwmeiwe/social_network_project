@@ -1,33 +1,99 @@
-### 1. Создать новый пост (Успех 201)
-POST http://127.0.0.1:5000/posts
+@identity = http://127.0.0.1:8000
+@content = http://127.0.0.1:5000
+@token = replace-with-access-token-from-login
+@user_id = replace-with-user-id-from-login
+@post_id = replace-with-post-id-from-create
+
+### Register a user
+POST {{identity}}/auth/register
 Content-Type: application/json
 
 {
-    "author_id": "user_123",
-    "clan_emoji": "🦊",
-    "content": "Всем привет! Это мой первый пост в клане лис."
+  "email": "user@example.com",
+  "nickname": "user",
+  "password": "secure-password-123",
+  "clan_emoji": "🦊"
 }
 
-### 2. Ошибка валидации: слишком длинный текст (Ошибка 400)
-POST http://127.0.0.1:5000/posts
+### Login
+POST {{identity}}/auth/login
 Content-Type: application/json
 
 {
-    "author_id": "user_123",
-    "clan_emoji": "🦊",
-    "content": "Этот текст больше 280 символов..."
+  "email": "user@example.com",
+  "password": "secure-password-123"
 }
 
-### 3. Получить список постов с фильтром и пагинацией (Успех 200)
-GET http://127.0.0.1:5000/posts?page=1&limit=5&clan_emoji=🦊
+### Current profile
+GET {{identity}}/auth/me
+Authorization: Bearer {{token}}
 
-### 4. Обновить пост (Подставь ID из ответа на создание)
-PUT http://127.0.0.1:5000/posts/{твой_id_поста}
+### Create a post (201)
+POST {{content}}/posts
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-    "content": "Я обновил этот пост!"
+  "author_id": "{{user_id}}",
+  "clan_emoji": "🦊",
+  "content": "Всем привет! Это мой первый пост в клане лис."
 }
 
-### 5. Удалить пост (Подставь ID)
-DELETE http://127.0.0.1:5000/posts/{твой_id_поста}
+### Validation error: content exceeds 280 characters (400)
+POST {{content}}/posts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "author_id": "{{user_id}}",
+  "clan_emoji": "🦊",
+  "content": "Замените это поле текстом длиннее 280 символов."
+}
+
+### Feed with pagination and clan filter
+GET {{content}}/posts?page=1&limit=5&clan_emoji=%F0%9F%A6%8A
+
+### Get one post
+GET {{content}}/posts/{{post_id}}
+
+### Update a post (owner only)
+PUT {{content}}/posts/{{post_id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "content": "Я обновил этот пост!"
+}
+
+### Like, bookmark and comment
+POST {{content}}/posts/{{post_id}}/likes
+Authorization: Bearer {{token}}
+
+###
+POST {{content}}/posts/{{post_id}}/bookmarks
+Authorization: Bearer {{token}}
+
+###
+POST {{content}}/posts/{{post_id}}/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "content": "Мой комментарий"
+}
+
+### Repost
+POST {{content}}/posts/{{post_id}}/repost
+Authorization: Bearer {{token}}
+
+### Remove a bookmark / like or delete a post (post owner or admin)
+DELETE {{content}}/posts/{{post_id}}/bookmarks
+Authorization: Bearer {{token}}
+
+###
+DELETE {{content}}/posts/{{post_id}}/likes
+Authorization: Bearer {{token}}
+
+###
+DELETE {{content}}/posts/{{post_id}}
+Authorization: Bearer {{token}}
