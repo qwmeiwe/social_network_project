@@ -134,16 +134,21 @@
     return state.profiles.get(id)?.nickname || "Участник";
   }
 
-  function resolveProfile(id, target) {
+  function resolveProfile(id, target, onResolved) {
+    const applyProfile = profile => {
+      target.textContent = profile.nickname;
+      onResolved?.(profile);
+    };
     if (state.user && id === state.user.id) {
       target.textContent = `${state.user.nickname} · ты`;
+      onResolved?.(state.user);
     } else if (state.profiles.has(id)) {
-      target.textContent = state.profiles.get(id).nickname;
+      applyProfile(state.profiles.get(id));
     } else if (/^[0-9a-f-]{36}$/i.test(id)) {
       api(`/profiles/${id}`, {}, true)
         .then(result => {
           state.profiles.set(id, result.profile);
-          target.textContent = result.profile.nickname;
+          applyProfile(result.profile);
         })
         .catch(() => {
           target.textContent = `Участник ${String(id).slice(0, 8)}`;
@@ -453,11 +458,15 @@
   function renderComment(comment) {
     const row = node("div", "comment-item");
     row.dataset.commentId = comment.id;
-    row.append(node("span", "comment-dot", "✳"));
+    const avatar = node("span", "comment-dot comment-avatar");
+    avatar.setAttribute("aria-hidden", "true");
+    row.append(avatar);
     const body = node("div", "comment-body");
     const authorName = node("button", "profile-link", shortId(comment.author_id));
     authorName.type = "button";
-    resolveProfile(comment.author_id, authorName);
+    resolveProfile(comment.author_id, authorName, profile => {
+      avatar.textContent = profile.clan_emoji || "";
+    });
     body.append(authorName, document.createTextNode(comment.content));
     const like = node("button", "comment-like", `♥ ${comment.likes_count}`);
     like.type = "button";

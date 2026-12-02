@@ -290,7 +290,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline-colo
   .right-rail { display: none; }
 }
 @media (max-width: 720px) {
-  .sidebar { width: 270px; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 15px 0 40px rgba(0, 0, 0, .24); }
+  .sidebar { width: 270px; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 15px 0 40px rgba(0, 0, 0, .24); }
   .sidebar.mobile-open { transform: translateX(0); }
   .main-content { margin-left: 0; }
   .topbar { height: 61px; padding: 0 16px; }
